@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OnejeysirStore - Abonnements Numériques Premium</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#ff6b35',
+                        secondary: '#f7931e',
+                        accent: '#4ecdc4',
+                        dark: '#2d2d2d',
+                        light: '#f8f9fa'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+        .card-hover:hover {
+            transform: translateY(-8px);
+            border-color: #ff6b35;
+            box-shadow: 0 25px 50px -12px rgba(255, 107, 53, 0.25);
+        }
+        .category-btn {
+            transition: all 0.3s ease;
+        }
+        .category-btn:hover, .category-btn.active {
+            background: linear-gradient(135deg, #ff6b35 0%, #f7931e 100%);
+            color: white;
+        }
+        .price-pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 107, 53, 0.4); }
+            70% { box-shadow: 0 0 0 12px rgba(255, 107, 53, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 107, 53, 0); }
+        }
+        .service-image {
+            height: 120px;
+            object-fit: contain;
+            transition: transform 0.3s ease;
+        }
+        .service-image:hover {
+            transform: scale(1.05);
+        }
+        .navbar-scrolled {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .cart-modal {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 380px;
+            height: 100vh;
+            background: white;
+            box-shadow: -5px 0 15px rgba(0,0,0,0.1);
+            z-index: 1000;
+            transition: right 0.3s ease;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .cart-modal.show {
+            right: 0;
+        }
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+        .overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .mobile-menu {
+            position: fixed;
+            top: 0;
+            left: -100%;
+            width: 80%;
+            max-width: 300px;
+            height: 100vh;
+            background: white;
+            box-shadow: 5px 0 15px rgba(0,0,0,0.1);
+            z-index: 2000;
+            transition: left 0.3s ease;
+            padding-top: 4rem;
+        }
+        .mobile-menu.open {
+            left: 0;
+        }
+        @media (min-width: 768px) {
+            .mobile-menu, .hamburger-btn {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white sticky top-0 z-50 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-3">
+                    <div class="w-12 h-12 bg-gradient-to-r from-primary to-secondary rounded-xl flex items-center justify-center">
+                        <i class="fas fa-crown text-white text-2xl"></i>
+                    </div>
+                    <span class="text-2xl font-bold text-gray-900">OnejeysirStore</span>
+                </div>
+                
+                <nav class="hidden md:flex space-x-6">
+                    <a href="#home" class="text-gray-700 hover:text-primary font-medium transition-colors">Accueil</a>
+                    <a href="#categories" class="text-gray-700 hover:text-primary font-medium transition-colors">Catégories</a>
+                    <a href="#services" class="text-gray-700 hover:text-primary font-medium transition-colors">Services</a>
+                    <a href="#pricing" class="text-gray-700 hover:text-primary font-medium transition-colors">Tarifs</a>
+                    <a href="#contact" class="text-gray-700 hover:text-primary font-medium transition-colors">Contact</a>
+                </nav>
+                
+                <div class="flex items-center space-x-4">
+                    <button id="cart-btn" class="relative bg-gradient-to-r from-primary to-secondary hover:from-primary hover:to-secondary text-white px-4 py-2 rounded-lg font-medium transition-all duration-300">
+                        <i class="fas fa-shopping-cart mr-2"></i>Panier
+                        <span id="cart-count" class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">0</span>
+                    </button>
+                    <button class="hamburger-btn md:hidden text-gray-700" id="menu-toggle">
+                        <i class="fas fa-bars text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Menu -->
+    <div class="mobile-menu" id="mobile-menu">
+        <div class="p-4 flex justify-between items-center border-b">
+            <span class="font-bold">Menu</span>
+            <button id="menu-close" class="text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="p-4 flex flex-col space-y-3">
+            <a href="#home" class="py-2">Accueil</a>
+            <a href="#categories" class="py-2">Catégories</a>
+            <a href="#services" class="py-2">Services</a>
+            <a href="#pricing" class="py-2">Tarifs</a>
+            <a href="#contact" class="py-2">Contact</a>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <section id="home" class="gradient-bg text-white py-24">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <h1 class="text-4xl md:text-6xl font-bold mb-6">Abonnements Numériques Premium</h1>
+                <p class="text-lg md:text-xl mb-10 max-w-4xl mx-auto opacity-90">
+                    Netflix • Prime Video • VPN • eSIM • Spotify • Disney+ et bien plus encore !
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <a href="#services" class="bg-white text-primary hover:bg-gray-100 px-8 py-4 rounded-xl font-bold text-lg transition-all duration-300 transform hover:scale-105 shadow-lg">
+                        <i class="fas fa-bolt mr-2"></i>Découvrir nos offres
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Categories Section -->
+    <section id="categories" class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-bold text-gray-900 mb-4">Catégories de Services</h2>
+                <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+                    Parcourez nos différentes catégories et trouvez le service parfait pour vous
+                </p>
+            </div>
+            
+            <div class="flex flex-wrap justify-center gap-4 mb-12">
+                <button class="category-btn bg-gray-100 hover:bg-primary px-6 py-3 rounded-full font-medium text-gray-700 active" data-category="all">
+                    Tous les services
+                </button>
+                <button class="category-btn bg-gray-100 px-6 py-3 rounded-full font-medium text-gray-700" data-category="streaming">
+                    Streaming
+                </button>
+                <button class="category-btn bg-gray-100 px-6 py-3 rounded-full font-medium text-gray-700" data-category="security">
+                    Sécurité
+                </button>
+                <button class="category-btn bg-gray-100 px-6 py-3 rounded-full font-medium text-gray-700" data-category="connectivity">
+                    Connectivité
+                </button>
+                <button class="category-btn bg-gray-100 px-6 py-3 rounded-full font-medium text-gray-700" data-category="music">
+                    Musique
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
+                <!-- Category Icons -->
+                <div class="text-center p-4 rounded-xl hover:bg-orange-50 transition-colors">
+                    <div class="w-16 h-16 bg-gradient-to-r from-red-500 to-red-600 rounded-full flex items-center justify-center mx-auto mb-2">
+                        <i class="fab fa-netflix text-white text-2xl"></i>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700">Netflix</span>
+                </div>
+                <div class="text-center p-4 rounded-xl hover:bg-blue-50 transition-colors">
+                    <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-2">
+                        <i class="fab fa-amazon text-white text-2xl"></i>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700">Prime Video</span>
+                </div>
+                <div class="text-center p-4 rounded-xl hover:bg-green-50 transition-colors">
+                    <div class="w-16 h-16 bg-gradient-to-r from-green-500 to-green-600 rounded-full flex items-center justify-center mx-auto mb-2">
+                        <i class="fas fa-shield-alt text-white text-2xl"></i>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700">VPN</span>
+                </div>
+                <div class="text-center p-4 rounded-xl hover:bg-purple-50 transition-colors">
+                    <div class="w-16 h-16 bg-gradient-to-r from-purple-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-2">
+                        <i class="fas fa-sim-card text-white text-2xl"></i>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700">eSIM</span>
+                </div>
+                <div class="text-center p-4 rounded-xl hover:bg-green-600 transition-colors">
+                    <div class="w-16 h-16 bg-gradient-to-r from-green-600 to-green-700 rounded-full flex items-center justify-center mx-auto mb-2">
+                        <i class="fab fa-spotify text-white text-2xl"></i>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700">Spotify</span>
+                </div>
+                <div class="text-center p-4 rounded-xl hover:bg-blue-700 transition-colors">
+                    <div class="w-16 h-16 bg-gradient-to-r from-blue-700 to-blue-800 rounded-full flex items-center justify-center mx-auto mb-2">
+                        <i class="fab fa-disney text-white text-2xl"></i>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700">Disney+</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="services" class="py-20 bg-gray-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold text-gray-900 mb-4">Nos Services Premium</h2>
+                <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+                    Une gamme complète de services numériques pour améliorer votre expérience en ligne
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="services-grid">
+                <!-- Services générés par JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="py-20 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold text-gray-900 mb-4">Nos Meilleures Offres</h2>
+                <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+                    Des forfaits adaptés à tous vos besoins et budgets
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Basic Plan -->
+                <div class="bg-gradient-to-b from-white to-gray-50 rounded-2xl shadow-xl p-8 card-hover">
+                    <div class="text-center mb-6">
+                        <h3 class="text-2xl font-bold text-gray-900 mb-2">Essentiel</h3>
+                        <div class="text-4xl font-bold text-primary mb-2">6 550 FCFA</div>
+                        <p class="text-gray-600">par mois</p>
+                    </div>
+                    <ul class="space-y-4 mb-8">
+                        <li class="flex items-center">
+                            <i class="fas fa-check-circle text-green-500 mr-3 text-lg"></i>
+                            Netflix Standard (2 écrans)
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check-circle text-green-500 mr-3 text-lg"></i>
+                            VPN de base (10 pays)
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check-circle text-green-500 mr-3 text-lg"></i>
+                            eSIM 100Mo/jour
+                        </li>
+                        <li class="flex items-center text-gray-400">
+                            <i class="fas fa-times-circle mr-3 text-lg"></i>
+                            Support prioritaire
+                        </li>
+                    </ul>
+                    <button class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 py-3 rounded-xl font-bold transition-colors" onclick="addToCart('Essentiel', 6550)">
+                        Ajouter au panier
+                    </button>
+                </div>
+                
+                <!-- Popular Plan -->
+                <div class="bg-gradient-to-b from-primary to-secondary rounded-2xl shadow-xl p-8 card-hover price-pulse relative overflow-hidden">
+                    <div class="relative z-10">
+                        <div class="text-center mb-6">
+                            <h3 class="text-2xl font-bold text-white mb-2">Premium</h3>
+                            <div class="text-4xl font-bold text-white mb-2">13 100 FCFA</div>
+                            <p class="text-white/90">par mois</p>
+                        </div>
+                        <ul class="space-y-4 mb-8">
+                            <li class="flex items-center">
+                                <i class="fas fa-check-circle text-white mr-3 text-lg"></i>
+                                Netflix Premium (4 écrans + Ultra HD)
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check-circle text-white mr-3 text-lg"></i>
+                                VPN Premium (50+ pays)
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check-circle text-white mr-3 text-lg"></i>
+                                eSIM 1Go/jour
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check-circle text-white mr-3 text-lg"></i>
+                                Support prioritaire 24/7
+                            </li>
+                        </ul>
+                        <button class="w-full bg-white text-primary py-3 rounded-xl font-bold hover:bg-gray-100 transition-colors" onclick="addToCart('Premium', 13100)">
+                            Ajouter au panier
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Enterprise Plan -->
+                <div class="bg-gradient-to-b from-white to-gray-50 rounded-2xl shadow-xl p-8 card-hover">
+                    <div class="text-center mb-6">
+                        <h3 class="text-2xl font-bold text-gray-900 mb-2">Entreprise</h3>
+                        <div class="text-4xl font-bold text-primary mb-2">26 199 FCFA</div>
+                        <p class="text-gray-600">par mois</p>
+                    </div>
+                    <ul class="space-y-4 mb-8">
+                        <li class="flex items-center">
+                            <i class="fas fa-check-circle text-green-500 mr-3 text-lg"></i>
+                            Tous les services premium
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check-circle text-green-500 mr-3 text-lg"></i>
+                            Comptes multiples (jusqu'à 10)
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check-circle text-green-500 mr-3 text-lg"></i>
+                            eSIM illimitée
+                        </li>
+                        <li class="flex items-center">
+                            <i class="fas fa-check-circle text-green-500 mr-3 text-lg"></i>
+                            Gestion d'équipe dédiée
+                        </li>
+                    </ul>
+                    <button class="w-full bg-gray-200 hover:bg-gray-300 text-gray-800 py-3 rounded-xl font-bold transition-colors" onclick="addToCart('Entreprise', 26199)">
+                        Ajouter au panier
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Social Media Section -->
+    <section class="py-16 bg-gradient-to-r from-primary to-secondary">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-white mb-4">Suivez OnejeysirStore</h2>
+                <p class="text-white/90 text-lg">Restez informé des dernières offres et nouveautés</p>
+            </div>
+            <div class="flex justify-center space-x-8">
+                <a href="https://youtube.com/@OnejeysirStore" target="_blank" class="w-16 h-16 bg-red-600 rounded-full flex items-center justify-center text-white hover:bg-red-700 transition-all duration-300 transform hover:scale-110">
+                    <i class="fab fa-youtube text-2xl"></i>
+                </a>
+                <a href="https://tiktok.com/@OnejeysirStore" target="_blank" class="w-16 h-16 bg-black rounded-full flex items-center justify-center text-white hover:bg-gray-800 transition-all duration-300 transform hover:scale-110">
+                    <i class="fab fa-tiktok text-2xl"></i>
+                </a>
+                <a href="https://instagram.com/OnejeysirStore" target="_blank" class="w-16 h-16 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center text-white hover:from-purple-600 hover:to-pink-600 transition-all duration-300 transform hover:scale-110">
+                    <i class="fab fa-instagram text-2xl"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer id="contact" class="bg-dark text-white py-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <p>© 2025 OnejeysirStore. Tous droits réservés.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Cart Modal -->
+    <div class="cart-modal" id="cart-modal">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold text-gray-900">Mon Panier</h3>
+            <button id="close-cart" class="text-gray-500 hover:text-gray-700">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div id="cart-items">
+            <p class="text-gray-500">Votre panier est vide.</p>
+        </div>
+        <div id="cart-total-section" class="hidden mt-6 pt-4 border-t">
+            <div class="flex justify-between text-lg font-bold mb-4">
+                <span>Total :</span>
+                <span id="cart-total">0 FCFA</span>
+            </div>
+            <button id="checkout-btn" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-lg font-bold flex items-center justify-center">
+                <i class="fab fa-whatsapp mr-2"></i> Payer via WhatsApp
+            </button>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+
+    <script>
+        // Données des services
+        const services = [
+            { name: "Abonnement Netflix", price: 3275, category: "streaming", image: "https://placehold.co/120x60/FF0000/FFFFFF?text=Netflix" },
+            { name: "VPN Premium", price: 1965, category: "security", image: "https://placehold.co/120x60/4A90E2/FFFFFF?text=VPN" },
+            { name: "Prime Video", price: 2620, category: "streaming", image: "https://placehold.co/120x60/FF9900/FFFFFF?text=Prime+Video" },
+            { name: "eSIM Internationale", price: 1310, category: "connectivity", image: "https://placehold.co/120x60/28A745/FFFFFF?text=eSIM" },
+            { name: "Spotify Premium", price: 1965, category: "music", image: "https://placehold.co/120x60/1DB954/FFFFFF?text=Spotify" },
+            { name: "Disney+", price: 2620, category: "streaming", image: "https://placehold.co/120x60/0063E5/FFFFFF?text=Disney%2B" }
+        ];
+
+        // Panier
+        let cart = JSON.parse(localStorage.getItem('cart')) || [];
+
+        function updateCartUI() {
+            const countEl = document.getElementById('cart-count');
+            const itemsEl = document.getElementById('cart-items');
+            const totalEl = document.getElementById('cart-total');
+            const totalSection = document.getElementById('cart-total-section');
+
+            countEl.textContent = cart.length;
+
+            if (cart.length === 0) {
+                itemsEl.innerHTML = '<p class="text-gray-500">Votre panier est vide.</p>';
+                totalSection.classList.add('hidden');
+            } else {
+                let html = '';
+                let total = 0;
+                cart.forEach((item, index) => {
+                    total += item.price;
+                    html += `
+                        <div class="flex justify-between py-2 border-b border-gray-200">
+                            <span>${item.name}</span>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-primary font-bold">${item.price.toLocaleString()} FCFA</span>
+                                <button onclick="removeFromCart(${index})" class="text-red-500 hover:text-red-700">
+                                    <i class="fas fa-trash text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                });
+                itemsEl.innerHTML = html;
+                totalEl.textContent = total.toLocaleString() + ' FCFA';
+                totalSection.classList.remove('hidden');
+            }
+
+            localStorage.setItem('cart', JSON.stringify(cart));
+        }
+
+        function addToCart(name, price) {
+            cart.push({ name, price });
+            updateCartUI();
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCartUI();
+        }
+
+        // Affichage des services
+        function renderServices() {
+            const grid = document.getElementById('services-grid');
+            grid.innerHTML = services.map(service => `
+                <div class="bg-white rounded-2xl shadow-xl p-8 card-hover">
+                    <div class="flex justify-center mb-6">
+                        <img src="${service.image}" alt="${service.name}" class="service-image">
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-900 mb-3 text-center">${service.name}</h3>
+                    <p class="text-gray-600 mb-6 text-center">Service premium de qualité supérieure.</p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-2xl font-bold text-primary">${service.price.toLocaleString()} FCFA</span>
+                        <button class="bg-gradient-to-r from-primary to-secondary text-white px-4 py-2 rounded-lg hover:scale-105 transition-transform" onclick="addToCart('${service.name}', ${service.price})">
+                            <i class="fas fa-shopping-cart"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Événements panier
+        document.getElementById('cart-btn').addEventListener('click', () => {
+            document.getElementById('cart-modal').classList.add('show');
+            document.getElementById('overlay').classList.add('show');
+        });
+
+        document.getElementById('close-cart').addEventListener('click', () => {
+            document.getElementById('cart-modal').classList.remove('show');
+            document.getElementById('overlay').classList.remove('show');
+        });
+
+        document.getElementById('overlay').addEventListener('click', () => {
+            document.getElementById('cart-modal').classList.remove('show');
+            document.getElementById('overlay').classList.remove('show');
+        });
+
+        document.getElementById('checkout-btn').addEventListener('click', () => {
+            if (cart.length === 0) return;
+            let msg = "Bonjour, je souhaite payer pour :\n\n";
+            let total = 0;
+            cart.forEach(item => {
+                msg += `• ${item.name} : ${item.price.toLocaleString()} FCFA\n`;
+                total += item.price;
+            });
+            msg += `\nTotal : ${total.toLocaleString()} FCFA\n\nMerci d'envoyer le moyen de paiement.`;
+            window.open(`https://wa.me/237654133947?text=${encodeURIComponent(msg)}`, '_blank');
+        });
+
+        // Menu mobile
+        document.getElementById('menu-toggle').addEventListener('click', () => {
+            document.getElementById('mobile-menu').classList.add('open');
+            document.getElementById('overlay').classList.add('show');
+        });
+
+        document.getElementById('menu-close').addEventListener('click', () => {
+            document.getElementById('mobile-menu').classList.remove('open');
+            document.getElementById('overlay').classList.remove('show');
+        });
+
+        document.querySelectorAll('.mobile-menu a').forEach(link => {
+            link.addEventListener('click', () => {
+                document.getElementById('mobile-menu').classList.remove('open');
+                document.getElementById('overlay').classList.remove('show');
+            });
+        });
+
+        // Filtres
+        document.querySelectorAll('.category-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
+        // Scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.getElementById('mobile-menu').classList.remove('open');
+                document.getElementById('overlay').classList.remove('show');
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+
+        // Navbar scroll
+        window.addEventListener('scroll', () => {
+            const navbar = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                navbar.classList.add('navbar-scrolled');
+            } else {
+                navbar.classList.remove('navbar-scrolled');
+            }
+        });
+
+        // Initialisation
+        renderServices();
+        updateCartUI();
+    </script>
+</body>
+</html>
+
+
